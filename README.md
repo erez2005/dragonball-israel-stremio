@@ -1,0 +1,56 @@
+# Dragon Ball Israel Stremio Addon
+
+A local Stremio addon that discovers Dragon Ball Z episodes and viewing links from the Dragon Ball Israel website. Episode data is scraped rather than hardcoded and cached in memory for six hours by default.
+
+## Requirements
+
+- Node.js 24 or newer
+- npm
+
+## Setup
+
+```powershell
+npm install
+npm start
+```
+
+Then paste this URL into Stremio's addon search/install field:
+
+```text
+http://127.0.0.1:7000/manifest.json
+```
+
+Keep the addon process running while using it. `127.0.0.1` works when Stremio and the addon run on the same computer.
+
+## Development
+
+```powershell
+npm run dev
+```
+
+Configuration:
+
+- `PORT`: HTTP port, default `7000`
+- `SCRAPER_CACHE_TTL`: cache lifetime in milliseconds, default `21600000` (6 hours)
+- `REQUEST_TIMEOUT`: upstream HTTP timeout in milliseconds, default `20000`
+
+Example:
+
+```powershell
+$env:PORT=7100
+$env:SCRAPER_CACHE_TTL=3600000
+npm run dev
+```
+
+## Endpoints
+
+- `/manifest.json`
+- `/catalog/series/dragon-ball-israel.json`
+- `/meta/series/dbil:dbz.json`
+- `/stream/series/dbil:dbz:1:1.json`
+
+## Stream behavior
+
+Direct MP4/WebM and HLS URLs exposed in ordinary page HTML or player configuration are returned as playable streams. DBZVOD pages are inspected without bypassing access controls. Mega and unresolved web players are returned as external URLs when possible; the addon does not bypass DRM, authentication, CAPTCHA, paywalls, or provider restrictions.
+
+The website can change its markup or links at any time. Resolver failures are logged and do not crash the addon.
