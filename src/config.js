@@ -7,8 +7,11 @@ function positiveInteger(value, fallback) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+const port = positiveInteger(process.env.PORT, 7000);
+
 module.exports = Object.freeze({
-  port: positiveInteger(process.env.PORT, 7000),
+  port,
+  publicUrl: (process.env.ADDON_BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://127.0.0.1:${port}`).replace(/\/$/, ''),
   cacheTtlMs: positiveInteger(process.env.SCRAPER_CACHE_TTL, SIX_HOURS_MS),
   requestTimeoutMs: positiveInteger(process.env.REQUEST_TIMEOUT, 20000),
   userAgent: 'DragonBall-Israel-Stremio/0.1 (+local Stremio addon)',

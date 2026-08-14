@@ -4,6 +4,7 @@ const axios = require('axios');
 const cheerio = require('cheerio');
 const config = require('../config');
 const MemoryCache = require('../utils/cache');
+const { proxyImageUrl } = require('../utils/images');
 
 const BASE_URL = 'https://dbzvod.com';
 const PAGE_SIZE = 36;
@@ -40,7 +41,7 @@ function parseSeriesIndex(html) {
     const hebrewName = $(card).find('.series-title-text').first().text().replace(/\s+/g, ' ').trim();
     const language = $(card).closest('#dubbed-pane').length ? 'he-dub' : 'he-sub';
     const languageLabel = language === 'he-dub' ? 'מדובב לעברית' : 'מתורגם לעברית';
-    const poster = absoluteUrl($(card).find('img').first().attr('src'));
+    const posterSource = absoluteUrl($(card).find('img').first().attr('src'));
 
     series.push({
       id: addonSeriesId(dbzvodId),
@@ -50,8 +51,8 @@ function parseSeriesIndex(html) {
       language,
       episodeCount: parseCount($(card).find('.series-episodes-count').text()),
       url: absoluteUrl(href),
-      poster,
-      background: poster
+      poster: proxyImageUrl(posterSource, 'poster'),
+      background: proxyImageUrl(posterSource, 'background')
     });
   });
 
@@ -85,7 +86,10 @@ function parseEpisodePage(html, series, page = 1) {
       title,
       hebrewTitle: title,
       videoId: Number.parseInt(videoMatch[1], 10),
-      thumbnail: absoluteUrl($(card).find('img').first().attr('src'), series.url),
+      thumbnail: proxyImageUrl(
+        absoluteUrl($(card).find('img').first().attr('src'), series.url),
+        'thumbnail'
+      ),
       duration: $(card).find('.modern-duration-badge').first().text().trim() || null,
       links: [{ type: 'dbzvod', language: series.language, url: href.split('#')[0], label: title }]
     });

@@ -6,7 +6,7 @@ const { resolveEpisodeStreams } = require('./resolvers');
 
 const manifest = {
   id: 'org.dragonballisrael.stremio',
-  version: '0.2.0',
+  version: '0.2.1',
   name: 'Dragon Ball Israel',
   description: 'Dragon Ball series and viewing sources from DBZVOD and Dragon Ball Israel',
   resources: ['catalog', 'meta', 'stream'],

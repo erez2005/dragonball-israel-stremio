@@ -33,6 +33,7 @@ Configuration:
 - `PORT`: HTTP port, default `7000`
 - `SCRAPER_CACHE_TTL`: cache lifetime in milliseconds, default `21600000` (6 hours)
 - `REQUEST_TIMEOUT`: upstream HTTP timeout in milliseconds, default `20000`
+- `ADDON_BASE_URL`: public addon URL used for proxied artwork; Render supplies this automatically
 
 Example:
 
@@ -56,3 +57,5 @@ npm run dev
 Direct MP4/WebM and HLS URLs exposed in ordinary page HTML or player configuration are returned as playable streams. DBZVOD pages are inspected without bypassing access controls. Mega and unresolved web players are returned as external URLs when possible; the addon does not bypass DRM, authentication, CAPTCHA, paywalls, or provider restrictions.
 
 The website can change its markup or links at any time. Resolver failures are logged and do not crash the addon.
+
+DBZVOD artwork is resized and cached by the addon because the original poster and thumbnail files exceed Stremio's recommended metadata image sizes.
