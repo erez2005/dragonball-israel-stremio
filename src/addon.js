@@ -1,14 +1,14 @@
 'use strict';
 
 const { addonBuilder } = require('stremio-addon-sdk');
-const { SERIES, scrapeSeries } = require('./scraper/dragonballIsrael');
+const { scrapeDbzvodCatalog, scrapeDbzvodSeries } = require('./scraper/dbzvod');
 const { resolveEpisodeStreams } = require('./resolvers');
 
 const manifest = {
   id: 'org.dragonballisrael.stremio',
-  version: '0.1.0',
+  version: '0.2.0',
   name: 'Dragon Ball Israel',
-  description: 'Dragon Ball series and viewing sources from Dragon Ball Israel',
+  description: 'Dragon Ball series and viewing sources from DBZVOD and Dragon Ball Israel',
   resources: ['catalog', 'meta', 'stream'],
   types: ['series'],
   catalogs: [{ type: 'series', id: 'dragon-ball-israel', name: 'Dragon Ball Israel' }],
@@ -17,54 +17,83 @@ const manifest = {
 
 const builder = new addonBuilder(manifest);
 
-function seriesPreview() {
-  const series = SERIES.dbz;
+function seriesPreview(series) {
   return {
     id: series.id,
     type: 'series',
     name: series.name,
     poster: series.poster,
     posterShape: 'poster',
-    description: 'Dragon Ball Z from Dragon Ball Israel'
+    description: `${series.episodeCount} episodes from DBZVOD`
   };
+}
+
+function parseSeriesId(id) {
+  if (id === 'dbil:dbz') return 13;
+  const match = id.match(/^dbil:dbzvod:(\d+)$/);
+  return match ? Number.parseInt(match[1], 10) : null;
+}
+
+function parseEpisodeId(id) {
+  const legacy = id.match(/^dbil:dbz:1:(\d+)$/);
+  if (legacy) return { dbzvodId: 13, episodeNumber: Number.parseInt(legacy[1], 10) };
+  const current = id.match(/^dbil:dbzvod:(\d+):1:(\d+)$/);
+  return current ? {
+    dbzvodId: Number.parseInt(current[1], 10),
+    episodeNumber: Number.parseInt(current[2], 10)
+  } : null;
+}
+
+function episodeId(series, episode) {
+  return series.id === 'dbil:dbz'
+    ? `dbil:dbz:1:${episode.number}`
+    : `${series.id}:1:${episode.number}`;
 }
 
 builder.defineCatalogHandler(async ({ type, id }) => {
   if (type !== 'series' || id !== 'dragon-ball-israel') return { metas: [] };
-  return { metas: [seriesPreview()] };
+  try {
+    const series = await scrapeDbzvodCatalog();
+    return { metas: series.map(seriesPreview) };
+  } catch (error) {
+    console.error(`[catalog] Unable to load DBZVOD series: ${error.message}`);
+    return { metas: [] };
+  }
 });
 
 builder.defineMetaHandler(async ({ type, id }) => {
-  if (type !== 'series' || id !== 'dbil:dbz') return { meta: null };
+  const dbzvodId = type === 'series' ? parseSeriesId(id) : null;
+  if (!dbzvodId) return { meta: null };
   try {
-    const series = await scrapeSeries('dbz');
+    const series = await scrapeDbzvodSeries(dbzvodId);
     return {
       meta: {
-        ...seriesPreview(),
+        ...seriesPreview(series),
         background: series.background,
         website: series.url,
         genres: ['Anime', 'Action'],
         videos: series.episodes.map((episode) => ({
-          id: `dbil:dbz:1:${episode.number}`,
+          id: episodeId(series, episode),
           title: episode.hebrewTitle || episode.title,
           season: 1,
           episode: episode.number,
-          overview: episode.title
+          overview: episode.duration ? `Duration: ${episode.duration}` : undefined,
+          thumbnail: episode.thumbnail
         }))
       }
     };
   } catch (error) {
-    console.error(`[meta] Unable to load DBZ: ${error.message}`);
-    return { meta: { ...seriesPreview(), videos: [] } };
+    console.error(`[meta] Unable to load DBZVOD series ${dbzvodId}: ${error.message}`);
+    return { meta: null };
   }
 });
 
 builder.defineStreamHandler(async ({ type, id }) => {
-  const match = type === 'series' && id.match(/^dbil:dbz:1:(\d+)$/);
-  if (!match) return { streams: [] };
+  const parsed = type === 'series' ? parseEpisodeId(id) : null;
+  if (!parsed) return { streams: [] };
   try {
-    const series = await scrapeSeries('dbz');
-    const episode = series.episodes.find((item) => item.number === Number(match[1]));
+    const series = await scrapeDbzvodSeries(parsed.dbzvodId);
+    const episode = series.episodes.find((item) => item.number === parsed.episodeNumber);
     if (!episode) return { streams: [] };
     return { streams: await resolveEpisodeStreams(episode) };
   } catch (error) {

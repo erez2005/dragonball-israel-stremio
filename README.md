@@ -1,6 +1,6 @@
 # Dragon Ball Israel Stremio Addon
 
-A local Stremio addon that discovers Dragon Ball Z episodes and viewing links from the Dragon Ball Israel website. Episode data is scraped rather than hardcoded and cached in memory for six hours by default.
+A Stremio addon that discovers all available Dragon Ball series, episodes, and viewing links from DBZVOD. Series and episode data are scraped rather than hardcoded and cached in memory for six hours by default.
 
 ## Requirements
 
@@ -48,6 +48,8 @@ npm run dev
 - `/catalog/series/dragon-ball-israel.json`
 - `/meta/series/dbil:dbz.json`
 - `/stream/series/dbil:dbz:1:1.json`
+- `/meta/series/dbil:dbzvod:6.json` (example: Dragon Ball Super)
+- `/stream/series/dbil:dbzvod:6:1:1.json`
 
 ## Stream behavior
 
