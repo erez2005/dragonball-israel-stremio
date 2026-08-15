@@ -2,16 +2,20 @@
 
 const { addonBuilder } = require('stremio-addon-sdk');
 const { scrapeDbzvodCatalog, scrapeDbzvodSeries } = require('./scraper/dbzvod');
+const { scrapeDbzvodMovies, scrapeDbzvodMovie } = require('./scraper/dbzvodMovies');
 const { resolveEpisodeStreams } = require('./resolvers');
 
 const manifest = {
   id: 'org.dragonballisrael.stremio',
-  version: '0.2.1',
+  version: '0.3.0',
   name: 'Dragon Ball Israel',
   description: 'Dragon Ball series and viewing sources from DBZVOD and Dragon Ball Israel',
   resources: ['catalog', 'meta', 'stream'],
-  types: ['series'],
-  catalogs: [{ type: 'series', id: 'dragon-ball-israel', name: 'Dragon Ball Israel' }],
+  types: ['series', 'movie'],
+  catalogs: [
+    { type: 'series', id: 'dragon-ball-israel', name: 'Dragon Ball Israel' },
+    { type: 'movie', id: 'dragon-ball-israel-movies', name: 'Dragon Ball Israel Movies' }
+  ],
   idPrefixes: ['dbil:']
 };
 
@@ -25,6 +29,17 @@ function seriesPreview(series) {
     poster: series.poster,
     posterShape: 'poster',
     description: `${series.episodeCount} episodes from DBZVOD`
+  };
+}
+
+function moviePreview(movie) {
+  return {
+    id: movie.id,
+    type: 'movie',
+    name: movie.name,
+    poster: movie.poster,
+    posterShape: 'landscape',
+    description: movie.collectionName
   };
 }
 
@@ -51,6 +66,15 @@ function episodeId(series, episode) {
 }
 
 builder.defineCatalogHandler(async ({ type, id }) => {
+  if (type === 'movie' && id === 'dragon-ball-israel-movies') {
+    try {
+      const movies = await scrapeDbzvodMovies();
+      return { metas: movies.map(moviePreview) };
+    } catch (error) {
+      console.error(`[catalog] Unable to load DBZVOD movies: ${error.message}`);
+      return { metas: [] };
+    }
+  }
   if (type !== 'series' || id !== 'dragon-ball-israel') return { metas: [] };
   try {
     const series = await scrapeDbzvodCatalog();
@@ -62,6 +86,25 @@ builder.defineCatalogHandler(async ({ type, id }) => {
 });
 
 builder.defineMetaHandler(async ({ type, id }) => {
+  const movieMatch = type === 'movie' && id.match(/^dbil:dbzvod:movie:(\d+)$/);
+  if (movieMatch) {
+    try {
+      const movie = await scrapeDbzvodMovie(Number.parseInt(movieMatch[1], 10));
+      return {
+        meta: {
+          ...moviePreview(movie),
+          background: movie.background,
+          website: movie.url,
+          genres: ['Anime', 'Action'],
+          runtime: movie.duration || undefined,
+          language: movie.language === 'he-dub' ? 'Hebrew' : undefined
+        }
+      };
+    } catch (error) {
+      console.error(`[meta] Unable to load DBZVOD movie ${movieMatch[1]}: ${error.message}`);
+      return { meta: null };
+    }
+  }
   const dbzvodId = type === 'series' ? parseSeriesId(id) : null;
   if (!dbzvodId) return { meta: null };
   try {
@@ -89,6 +132,16 @@ builder.defineMetaHandler(async ({ type, id }) => {
 });
 
 builder.defineStreamHandler(async ({ type, id }) => {
+  const movieMatch = type === 'movie' && id.match(/^dbil:dbzvod:movie:(\d+)$/);
+  if (movieMatch) {
+    try {
+      const movie = await scrapeDbzvodMovie(Number.parseInt(movieMatch[1], 10));
+      return { streams: await resolveEpisodeStreams(movie) };
+    } catch (error) {
+      console.error(`[stream] Unable to resolve movie ${id}: ${error.message}`);
+      return { streams: [] };
+    }
+  }
   const parsed = type === 'series' ? parseEpisodeId(id) : null;
   if (!parsed) return { streams: [] };
   try {
