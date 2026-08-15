@@ -24,6 +24,13 @@ function parseCount(text) {
   return match ? Number.parseInt(match[1].replace(/,/g, ''), 10) : 0;
 }
 
+function languageLabel(collection) {
+  if (collection.language === 'he-dub') return 'מדובב לעברית';
+  if (collection.name.includes('אנגלית')) return 'אנגלית + תרגום לעברית';
+  if (collection.name.includes('יפנית')) return 'יפנית + תרגום לעברית';
+  return 'תרגום לעברית';
+}
+
 function parseMovieCollections(html) {
   const $ = cheerio.load(html);
   const collections = [];
@@ -62,14 +69,17 @@ function parseMoviePage(html, collection) {
       || `DBZVOD Movie ${videoMatch[1]}`;
     const imageSource = absoluteUrl($(card).find('img').first().attr('src'), collection.url);
     const videoId = Number.parseInt(videoMatch[1], 10);
+    const sourceLabel = languageLabel(collection);
 
     movies.push({
       id: `dbil:dbzvod:movie:${videoId}`,
       videoId,
-      name: title,
+      name: `${title} [${sourceLabel}]`,
+      title,
       collectionId: collection.dbzvodId,
       collectionName: collection.name,
       language: collection.language,
+      languageLabel: sourceLabel,
       duration: $(card).find('.modern-duration-badge').first().text().trim() || null,
       url: href.split('#')[0],
       poster: proxyImageUrl(imageSource, 'background'),
@@ -120,6 +130,7 @@ async function scrapeDbzvodMovie(videoId) {
 }
 
 module.exports = {
+  languageLabel,
   parseMovieCollections,
   parseMoviePage,
   scrapeDbzvodMovies,

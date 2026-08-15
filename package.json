@@ -1,6 +1,6 @@
 {
   "name": "dragonball-israel-stremio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Stremio addon for Dragon Ball Israel",
   "main": "src/index.js",
   "engines": {

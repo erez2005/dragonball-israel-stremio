@@ -62,3 +62,5 @@ Direct MP4/WebM and HLS URLs exposed in ordinary page HTML or player configurati
 The website can change its markup or links at any time. Resolver failures are logged and do not crash the addon.
 
 DBZVOD artwork is resized and cached by the addon because the original poster and thumbnail files exceed Stremio's recommended metadata image sizes.
+
+Movie names include their audio/subtitle language, and the movie catalog can be filtered by language from Stremio's Discover screen.

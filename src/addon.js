@@ -7,14 +7,27 @@ const { resolveEpisodeStreams } = require('./resolvers');
 
 const manifest = {
   id: 'org.dragonballisrael.stremio',
-  version: '0.3.0',
+  version: '0.3.1',
   name: 'Dragon Ball Israel',
   description: 'Dragon Ball series and viewing sources from DBZVOD and Dragon Ball Israel',
   resources: ['catalog', 'meta', 'stream'],
   types: ['series', 'movie'],
   catalogs: [
     { type: 'series', id: 'dragon-ball-israel', name: 'Dragon Ball Israel' },
-    { type: 'movie', id: 'dragon-ball-israel-movies', name: 'Dragon Ball Israel Movies' }
+    {
+      type: 'movie',
+      id: 'dragon-ball-israel-movies',
+      name: 'Dragon Ball Israel Movies',
+      extra: [{
+        name: 'genre',
+        options: [
+          'מדובב לעברית',
+          'יפנית + תרגום לעברית',
+          'אנגלית + תרגום לעברית',
+          'תרגום לעברית'
+        ]
+      }]
+    }
   ],
   idPrefixes: ['dbil:']
 };
@@ -39,7 +52,8 @@ function moviePreview(movie) {
     name: movie.name,
     poster: movie.poster,
     posterShape: 'landscape',
-    description: movie.collectionName
+    description: `${movie.languageLabel} | ${movie.collectionName}`,
+    genres: [movie.languageLabel, movie.collectionName]
   };
 }
 
@@ -65,11 +79,14 @@ function episodeId(series, episode) {
     : `${series.id}:1:${episode.number}`;
 }
 
-builder.defineCatalogHandler(async ({ type, id }) => {
+builder.defineCatalogHandler(async ({ type, id, extra }) => {
   if (type === 'movie' && id === 'dragon-ball-israel-movies') {
     try {
       const movies = await scrapeDbzvodMovies();
-      return { metas: movies.map(moviePreview) };
+      const filtered = extra.genre
+        ? movies.filter((movie) => movie.languageLabel === extra.genre)
+        : movies;
+      return { metas: filtered.map(moviePreview) };
     } catch (error) {
       console.error(`[catalog] Unable to load DBZVOD movies: ${error.message}`);
       return { metas: [] };
@@ -95,9 +112,9 @@ builder.defineMetaHandler(async ({ type, id }) => {
           ...moviePreview(movie),
           background: movie.background,
           website: movie.url,
-          genres: ['Anime', 'Action'],
+          genres: ['Anime', 'Action', movie.languageLabel, movie.collectionName],
           runtime: movie.duration || undefined,
-          language: movie.language === 'he-dub' ? 'Hebrew' : undefined
+          language: movie.languageLabel
         }
       };
     } catch (error) {
